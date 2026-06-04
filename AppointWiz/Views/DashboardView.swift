@@ -119,9 +119,24 @@ struct DashboardView: View {
         return LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
             statCard(title: "Revenue", value: AppFormatters.currency(revenue, symbol: currencySymbol), subtitle: "\(revenuePeriod.label) total", icon: "dollarsign")
             statCard(title: "Today", value: "\(stats.todayAppointments)", subtitle: "\(stats.thisWeekAppointments) this week", icon: "calendar")
-            statCard(title: "Pending", value: "\(stats.pendingCount)", subtitle: "Need confirmation", icon: "clock", valueColor: Color(hex: "#F59E0B"))
+            statCard(
+                title: "Pending",
+                value: "\(stats.pendingCount)",
+                subtitle: pipelineSubtitle(stats: stats),
+                icon: "clock",
+                valueColor: Color(hex: "#F59E0B")
+            )
             statCard(title: "Clients", value: "\(stats.totalClients)", subtitle: "\(stats.completedCount) visits done", icon: "person.2")
         }
+    }
+
+    private func pipelineSubtitle(stats: DashboardStats) -> String {
+        let forecast = AppFormatters.currency(stats.pipelineRevenue, symbol: currencySymbol)
+        let bookings = stats.pendingCount + stats.confirmedCount
+        if bookings == 0 {
+            return "\(forecast) forecast pipeline"
+        }
+        return "\(forecast) forecast · \(bookings) pending & confirmed"
     }
 
     private func statCard(title: String, value: String, subtitle: String, icon: String, valueColor: Color? = nil) -> some View {
@@ -202,7 +217,7 @@ struct DashboardView: View {
                 .frame(width: 10, height: 10)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(apt.client?.name ?? "Client")
+                Text(apt.client?.displayName ?? "Client")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(palette.foreground)
                 Text(apt.service?.name ?? "Service")
