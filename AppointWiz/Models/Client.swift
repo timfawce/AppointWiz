@@ -138,6 +138,17 @@ extension Client {
             .first { !$0.isEmpty }
     }
 
+    var homeAddressLines: [String] {
+        PostalAddress.home(from: self).displayLines()
+    }
+
+    var preferredLocationLines: [String] {
+        if preferredLocationSameAsHome {
+            return homeAddressLines
+        }
+        return PostalAddress.preferred(from: self).displayLines()
+    }
+
     var formattedHomeAddress: String? {
         PostalAddress.home(from: self).formattedMultiline
     }

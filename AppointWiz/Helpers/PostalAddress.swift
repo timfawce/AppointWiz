@@ -15,9 +15,20 @@ struct PostalAddress: Equatable {
     var countryCode: String = CountryOptions.defaultCode
 
     var isEmpty: Bool {
-        [line1, line2, city, state, postalCode].allSatisfy {
-            $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !hasStreetOrCityContent
+    }
+
+    /// True when at least one street, city, region, or postal field is filled (country alone does not count).
+    var hasStreetOrCityContent: Bool {
+        [line1, line2, city, state, postalCode].contains {
+            !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         }
+    }
+
+    /// Lines to show in the UI; omits country-only placeholders.
+    func displayLines(includeCountry: Bool = true) -> [String] {
+        guard hasStreetOrCityContent else { return [] }
+        return formattedLines(includeCountry: includeCountry)
     }
 
     func formattedLines(includeCountry: Bool = true) -> [String] {
@@ -44,7 +55,7 @@ struct PostalAddress: Equatable {
     }
 
     var formattedMultiline: String? {
-        let lines = formattedLines()
+        let lines = displayLines()
         return lines.isEmpty ? nil : lines.joined(separator: "\n")
     }
 
