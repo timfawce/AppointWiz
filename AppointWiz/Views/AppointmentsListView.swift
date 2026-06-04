@@ -46,7 +46,7 @@ struct AppointmentsListView: View {
         case all, unpaid, paid
         var label: String {
             switch self {
-            case .all: return "All Payments"
+            case .all: return "All"
             case .unpaid: return "Unpaid"
             case .paid: return "Paid"
             }
@@ -121,29 +121,43 @@ struct AppointmentsListView: View {
     }
 
     private var filters: some View {
-        VStack(spacing: 8) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(StatusFilter.allCases, id: \.self) { filter in
-                        FilterChip(title: filter.label, isSelected: statusFilter == filter) {
-                            statusFilter = filter
-                        }
-                    }
-                }
-                .padding(.horizontal, 16)
-            }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(PaymentFilter.allCases, id: \.self) { filter in
-                        FilterChip(title: filter.label, isSelected: paymentFilter == filter) {
-                            paymentFilter = filter
-                        }
-                    }
-                }
-                .padding(.horizontal, 16)
-            }
+        VStack(alignment: .leading, spacing: 12) {
+            FilterChipGroup(
+                label: "Status",
+                options: StatusFilter.allCases.map { ($0, $0.label) },
+                selection: $statusFilter
+            )
+            FilterChipGroup(
+                label: "Payment",
+                options: PaymentFilter.allCases.map { ($0, $0.label) },
+                selection: $paymentFilter,
+                chipStyle: paymentChipStyle
+            )
         }
-        .padding(.bottom, 8)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 8)
+    }
+
+    private func paymentChipStyle(filter: PaymentFilter, isSelected: Bool) -> FilterChipStyle {
+        if !isSelected {
+            return .standard(isSelected: false, palette: palette)
+        }
+        switch filter {
+        case .all:
+            return .standard(isSelected: true, palette: palette)
+        case .unpaid:
+            return FilterChipStyle(
+                background: Color(hex: StatusColors.payment[.unpaid] ?? "#EF4444").opacity(0.15),
+                foreground: Color(hex: StatusColors.payment[.unpaid] ?? "#EF4444"),
+                border: Color(hex: StatusColors.payment[.unpaid] ?? "#EF4444")
+            )
+        case .paid:
+            return FilterChipStyle(
+                background: Color(hex: StatusColors.payment[.paid] ?? "#22C55E").opacity(0.15),
+                foreground: Color(hex: StatusColors.payment[.paid] ?? "#22C55E"),
+                border: Color(hex: StatusColors.payment[.paid] ?? "#22C55E")
+            )
+        }
     }
 
     private func appointmentCard(_ apt: Appointment) -> some View {
