@@ -25,7 +25,8 @@ struct AppointmentDetailView: View {
             VStack(alignment: .leading, spacing: 20) {
                 heroCard
                 detailsSection
-                if appointment.client?.email != nil || appointment.client?.phone != nil {
+                if appointment.client?.email != nil
+                    || appointment.client?.primaryContactPhone != nil {
                     clientSection
                 }
                 if let notes = appointment.notes, !notes.isEmpty {
@@ -37,7 +38,7 @@ struct AppointmentDetailView: View {
                     }
                 }
                 paymentSection
-                if let phone = appointment.client?.phone, !phone.isEmpty {
+                if let contact = appointment.client?.primaryContactPhone, !contact.isEmpty {
                     Button(action: sendWhatsAppPaymentRequest) {
                         Label("Send Payment Request via WhatsApp", systemImage: "message")
                             .font(.subheadline.weight(.semibold))
@@ -62,7 +63,7 @@ struct AppointmentDetailView: View {
 
     private var heroCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(appointment.client?.name ?? "Unknown Client")
+            Text(appointment.client?.displayName ?? "Unknown Client")
                 .font(.title2.bold())
             HStack(spacing: 8) {
                 if let color = appointment.service?.color {
@@ -113,8 +114,14 @@ struct AppointmentDetailView: View {
             if let email = appointment.client?.email {
                 detailRow(icon: "envelope", label: "Email", value: email)
             }
-            if let phone = appointment.client?.phone {
-                detailRow(icon: "phone", label: "Phone", value: phone)
+            if let mobile = appointment.client?.mobile {
+                detailRow(icon: "iphone", label: "Mobile", value: mobile)
+            }
+            if let home = appointment.client?.homePhone {
+                detailRow(icon: "house", label: "Home", value: home)
+            }
+            if let work = appointment.client?.workPhone {
+                detailRow(icon: "building.2", label: "Work", value: work)
             }
         }
     }
@@ -210,13 +217,13 @@ struct AppointmentDetailView: View {
     }
 
     private func sendWhatsAppPaymentRequest() {
-        guard let phone = appointment.client?.phone else { return }
+        guard let phone = appointment.client?.primaryContactPhone else { return }
         let digits = phone.filter(\.isNumber)
         guard !digits.isEmpty else { return }
 
         let date = appointment.startTime.formatted(.dateTime.month(.abbreviated).day().year())
         let time = appointment.startTime.formatted(date: .omitted, time: .shortened)
-        var message = "Hi \(appointment.client?.name ?? "there")! 👋\n\nYour \(appointment.service?.name ?? "session") session on \(date) at \(time) is \(AppFormatters.currency(appointment.price, symbol: currencySymbol)).\n"
+        var message = "Hi \(appointment.client?.firstName ?? "there")! 👋\n\nYour \(appointment.service?.name ?? "session") session on \(date) at \(time) is \(AppFormatters.currency(appointment.price, symbol: currencySymbol)).\n"
 
         let preferred = appointment.client?.preferredPaymentMethod
         if preferred == "payme" || (preferred == nil && business?.paymePhone != nil) {

@@ -11,7 +11,7 @@ struct NewAppointmentView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
 
-    @Query(sort: \Client.name) private var clients: [Client]
+    @Query(sort: \Client.firstName) private var clients: [Client]
     @Query(sort: \Service.name) private var services: [Service]
     @Query private var businesses: [BusinessProfile]
 
@@ -41,7 +41,7 @@ struct NewAppointmentView: View {
                         Text("Select…").tag(Optional<Client>.none)
                         ForEach(clients) { client in
                             let rateLabel = client.hourlyRate.map { " · \(currencySymbol)\(Int($0))/hr" } ?? ""
-                            Text("\(client.name)\(rateLabel)").tag(Optional(client))
+                            Text("\(client.displayName)\(rateLabel)").tag(Optional(client))
                         }
                     }
                 }

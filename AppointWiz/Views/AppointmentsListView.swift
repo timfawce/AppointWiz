@@ -164,7 +164,7 @@ struct AppointmentsListView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(apt.client?.name ?? "Unknown Client")
+                    Text(apt.client?.displayName ?? "Unknown Client")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(palette.foreground)
                     HStack(spacing: 6) {

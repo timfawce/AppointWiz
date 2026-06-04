@@ -9,25 +9,27 @@ import SwiftData
 enum SeedDataService {
 
     private struct DemoClient {
-        let name: String
+        let firstName: String
+        let surname: String
+        let chineseName: String
         let email: String
-        let phone: String
+        let mobile: String
         let notes: String
         let hourlyRate: Double?
         let preferredPaymentMethod: String?
     }
 
     private static let demoClients: [DemoClient] = [
-        DemoClient(name: "陳美玲 (Chan Mei Ling)", email: "meiling.chan@email.com", phone: "+852 9123 4567", notes: "DSE student — Admiralty", hourlyRate: 500, preferredPaymentMethod: "payme"),
-        DemoClient(name: "黃家豪 (Wong Ka Ho)", email: "kaho.wong@email.com", phone: "+852 6234 8910", notes: "Form 5 — Kowloon Tong", hourlyRate: 500, preferredPaymentMethod: "fps"),
-        DemoClient(name: "李詩敏 (Lee Sze Man)", email: "szeman.lee@email.com", phone: "+852 5112 3344", notes: "English focus — Sha Tin", hourlyRate: 550, preferredPaymentMethod: "bank_transfer"),
-        DemoClient(name: "張曉彤 (Cheung Hiu Tung)", email: "hiutung.c@email.com", phone: "+852 9876 1200", notes: "Primary — Tai Koo", hourlyRate: 450, preferredPaymentMethod: "cash"),
-        DemoClient(name: "林俊傑 (Lam Chun Kit)", email: "chunkit.lam@email.com", phone: "+852 6011 7788", notes: "Maths intensive — Mong Kok", hourlyRate: 500, preferredPaymentMethod: "mox"),
-        DemoClient(name: "吳依琳 (Ng Yi Lam)", email: "yilam.ng@email.com", phone: "+852 9444 5566", notes: "Trial booked via referral", hourlyRate: 480, preferredPaymentMethod: "wise"),
-        DemoClient(name: "何柏鈞 (Ho Pak Kwan)", email: "pak.kwan.ho@email.com", phone: "+852 5333 2211", notes: "Secondary — Tsuen Wan", hourlyRate: 500, preferredPaymentMethod: "card_apple_pay"),
-        DemoClient(name: "曾慧妍 (Tsang Wai Yin)", email: "waiyin.tsang@email.com", phone: "+852 6789 0033", notes: "Saturday preferred — Causeway Bay", hourlyRate: 480, preferredPaymentMethod: "payme"),
-        DemoClient(name: "麥樂軒 (Mak Lok Hin)", email: "lokhin.mak@email.com", phone: "+852 9222 8811", notes: "DSE 2026 — Tuen Mun", hourlyRate: 750, preferredPaymentMethod: "fps"),
-        DemoClient(name: "楊凱琳 (Yeung Hoi Lam)", email: "hoilam.yeung@email.com", phone: "+852 6123 9900", notes: "PayMe preferred — Central", hourlyRate: 500, preferredPaymentMethod: "payme"),
+        DemoClient(firstName: "Mei Ling", surname: "Chan", chineseName: "陳美玲", email: "meiling.chan@email.com", mobile: "+852 9123 4567", notes: "DSE student — Admiralty", hourlyRate: 500, preferredPaymentMethod: "payme"),
+        DemoClient(firstName: "Ka Ho", surname: "Wong", chineseName: "黃家豪", email: "kaho.wong@email.com", mobile: "+852 6234 8910", notes: "Form 5 — Kowloon Tong", hourlyRate: 500, preferredPaymentMethod: "fps"),
+        DemoClient(firstName: "Sze Man", surname: "Lee", chineseName: "李詩敏", email: "szeman.lee@email.com", mobile: "+852 5112 3344", notes: "English focus — Sha Tin", hourlyRate: 550, preferredPaymentMethod: "bank_transfer"),
+        DemoClient(firstName: "Hiu Tung", surname: "Cheung", chineseName: "張曉彤", email: "hiutung.c@email.com", mobile: "+852 9876 1200", notes: "Primary — Tai Koo", hourlyRate: 450, preferredPaymentMethod: "cash"),
+        DemoClient(firstName: "Chun Kit", surname: "Lam", chineseName: "林俊傑", email: "chunkit.lam@email.com", mobile: "+852 6011 7788", notes: "Maths intensive — Mong Kok", hourlyRate: 500, preferredPaymentMethod: "mox"),
+        DemoClient(firstName: "Yi Lam", surname: "Ng", chineseName: "吳依琳", email: "yilam.ng@email.com", mobile: "+852 9444 5566", notes: "Trial booked via referral", hourlyRate: 480, preferredPaymentMethod: "wise"),
+        DemoClient(firstName: "Pak Kwan", surname: "Ho", chineseName: "何柏鈞", email: "pak.kwan.ho@email.com", mobile: "+852 5333 2211", notes: "Secondary — Tsuen Wan", hourlyRate: 500, preferredPaymentMethod: "card_apple_pay"),
+        DemoClient(firstName: "Wai Yin", surname: "Tsang", chineseName: "曾慧妍", email: "waiyin.tsang@email.com", mobile: "+852 6789 0033", notes: "Saturday preferred — Causeway Bay", hourlyRate: 480, preferredPaymentMethod: "payme"),
+        DemoClient(firstName: "Lok Hin", surname: "Mak", chineseName: "麥樂軒", email: "lokhin.mak@email.com", mobile: "+852 9222 8811", notes: "DSE 2026 — Tuen Mun", hourlyRate: 750, preferredPaymentMethod: "fps"),
+        DemoClient(firstName: "Hoi Lam", surname: "Yeung", chineseName: "楊凱琳", email: "hoilam.yeung@email.com", mobile: "+852 6123 9900", notes: "PayMe preferred — Central", hourlyRate: 500, preferredPaymentMethod: "payme"),
     ]
 
     private static let appointmentSlots: [(dayOffset: Int, hour: Int, minute: Int)] = [
@@ -55,12 +57,17 @@ enum SeedDataService {
 
         for (index, demo) in demoClients.enumerated() {
             let client = Client(
-                name: demo.name,
+                firstName: demo.firstName,
+                surname: demo.surname,
+                chineseName: demo.chineseName,
                 email: demo.email,
-                phone: demo.phone,
+                mobile: demo.mobile,
+                homePhone: demo.mobile,
                 notes: demo.notes,
                 preferredPaymentMethod: demo.preferredPaymentMethod,
-                hourlyRate: demo.hourlyRate
+                hourlyRate: demo.hourlyRate,
+                addressCountryCode: CountryOptions.defaultCode,
+                preferredLocationSameAsHome: true
             )
             context.insert(client)
             clientCount += 1

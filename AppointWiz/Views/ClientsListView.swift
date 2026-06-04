@@ -8,8 +8,7 @@ import SwiftData
 
 struct ClientsListView: View {
     @Environment(\.appPalette) private var palette
-    @Environment(\.modelContext) private var modelContext
-    @Query(sort: \Client.name) private var clients: [Client]
+    @Query(sort: \Client.firstName) private var clients: [Client]
     @Query private var businesses: [BusinessProfile]
 
     @State private var search = ""
@@ -26,10 +25,8 @@ struct ClientsListView: View {
 
     private var filtered: [Client] {
         guard !search.trimmingCharacters(in: .whitespaces).isEmpty else { return clients }
-        let q = search.lowercased()
-        return clients.filter {
-            $0.name.lowercased().contains(q) || ($0.email?.lowercased().contains(q) ?? false)
-        }
+        let q = search.trimmingCharacters(in: .whitespaces)
+        return clients.filter { $0.matchesSearch(q) }
     }
 
     var body: some View {
@@ -62,7 +59,7 @@ struct ClientsListView: View {
                 ClientDetailView(client: client)
             }
             .sheet(isPresented: $showAddClient) {
-                AddClientSheet()
+                ClientEditorSheet(mode: .add)
             }
         }
     }
@@ -89,7 +86,7 @@ struct ClientsListView: View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(palette.mutedForeground)
-            TextField("Search by name or email…", text: $search)
+            TextField("Search name, email, or phone…", text: $search)
                 .textFieldStyle(.plain)
             if !search.isEmpty {
                 Button { search = "" } label: {
@@ -107,26 +104,22 @@ struct ClientsListView: View {
 
     private func clientRow(_ client: Client, colorIndex: Int) -> some View {
         let summary = AppDataService.clientSummary(client)
-        let initials = client.name.split(separator: " ")
-            .prefix(2)
-            .compactMap { $0.first }
-            .map { String($0) }
-            .joined()
-            .uppercased()
 
         return HStack(spacing: 12) {
-            Text(initials)
-                .font(.subheadline.bold())
-                .foregroundStyle(.white)
-                .frame(width: 44, height: 44)
-                .background(avatarColors[colorIndex % avatarColors.count])
-                .clipShape(Circle())
+            ClientAvatarView(
+                client: client,
+                backgroundColor: avatarColors[colorIndex % avatarColors.count]
+            )
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(client.name)
+                Text(client.displayName)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(palette.foreground)
-                if let email = client.email, !email.isEmpty {
+                if let contact = client.primaryContactPhone, !contact.isEmpty {
+                    Text(contact)
+                        .font(.caption)
+                        .foregroundStyle(palette.mutedForeground)
+                } else if let email = client.email, !email.isEmpty {
                     Text(email)
                         .font(.caption)
                         .foregroundStyle(palette.mutedForeground)
@@ -152,73 +145,5 @@ struct ClientsListView: View {
             }
         }
         .appCard()
-    }
-}
-
-struct AddClientSheet: View {
-    @Environment(\.appPalette) private var palette
-    @Environment(\.modelContext) private var modelContext
-    @Environment(\.dismiss) private var dismiss
-    @Query private var businesses: [BusinessProfile]
-
-    @State private var name = ""
-    @State private var email = ""
-    @State private var phone = ""
-    @State private var hourlyRate = ""
-    @State private var preferredPayment = ""
-
-    private var currencySymbol: String {
-        CurrencySymbols.symbol(for: businesses.first?.currency ?? "HKD")
-    }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                TextField("Full Name *", text: $name)
-                TextField("Email", text: $email)
-                    #if os(iOS)
-                    .textInputAutocapitalization(.never)
-                    .keyboardType(.emailAddress)
-                    #endif
-                TextField("Phone", text: $phone)
-                    #if os(iOS)
-                    .keyboardType(.phonePad)
-                    #endif
-                TextField("Hourly Rate (\(currencySymbol))", text: $hourlyRate)
-                    #if os(iOS)
-                    .keyboardType(.decimalPad)
-                    #endif
-                Picker("Preferred Payment", selection: $preferredPayment) {
-                    Text("None").tag("")
-                    ForEach(PaymentMethods.options) { method in
-                        Text(method.label).tag(method.id)
-                    }
-                }
-            }
-            .navigationTitle("New Client")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Add") { save() }
-                        .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
-                }
-            }
-        }
-    }
-
-    private func save() {
-        let rate = Double(hourlyRate)
-        let client = Client(
-            name: name.trimmingCharacters(in: .whitespaces),
-            email: email.trimmingCharacters(in: .whitespaces).isEmpty ? nil : email.trimmingCharacters(in: .whitespaces),
-            phone: phone.trimmingCharacters(in: .whitespaces).isEmpty ? nil : phone.trimmingCharacters(in: .whitespaces),
-            preferredPaymentMethod: preferredPayment.isEmpty ? nil : preferredPayment,
-            hourlyRate: rate
-        )
-        modelContext.insert(client)
-        try? modelContext.save()
-        dismiss()
     }
 }

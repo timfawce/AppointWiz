@@ -9,10 +9,12 @@ import SwiftData
 struct ClientDetailView: View {
     @Environment(\.appPalette) private var palette
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
     @Query private var businesses: [BusinessProfile]
 
     @Bindable var client: Client
 
+    @State private var showEditor = false
     @State private var showRateEdit = false
     @State private var rateInput = ""
 
@@ -32,6 +34,9 @@ struct ClientDetailView: View {
         ScrollView {
             VStack(spacing: 20) {
                 header
+                contactSection
+                addressSection
+                emergencySection
                 statsRow
                 paymentSection
                 if let notes = client.notes, !notes.isEmpty {
@@ -45,10 +50,20 @@ struct ClientDetailView: View {
             .padding(20)
         }
         .background(palette.background)
-        .navigationTitle(client.name)
+        .navigationTitle(client.displayName)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button("Edit") { showEditor = true }
+            }
+        }
+        .sheet(isPresented: $showEditor) {
+            ClientEditorSheet(mode: .edit(client)) {
+                dismiss()
+            }
+        }
         .sheet(isPresented: $showRateEdit) {
             NavigationStack {
                 Form {
@@ -83,40 +98,124 @@ struct ClientDetailView: View {
     }
 
     private var header: some View {
-        let initials = client.name.split(separator: " ")
-            .prefix(2)
-            .compactMap { $0.first }
-            .map { String($0) }
-            .joined()
-            .uppercased()
+        VStack(spacing: 8) {
+            ClientAvatarView(client: client, size: 72, backgroundColor: palette.primary)
 
-        return VStack(spacing: 8) {
-            Text(initials)
-                .font(.title.bold())
-                .foregroundStyle(palette.primary)
-                .frame(width: 72, height: 72)
-                .background(palette.primary.opacity(0.15))
-                .clipShape(Circle())
-            Text(client.name)
-                .font(.title2.bold())
-            if let email = client.email, !email.isEmpty {
-                Text(email)
-                    .font(.subheadline)
-                    .foregroundStyle(palette.mutedForeground)
+            if let cn = client.chineseName, !cn.isEmpty {
+                Text(cn)
+                    .font(.title2.bold())
             }
-            if let phone = client.phone {
-                Text(phone)
-                    .font(.subheadline)
-                    .foregroundStyle(palette.mutedForeground)
+
+            let en = client.englishName
+            if !en.isEmpty {
+                Text(en)
+                    .font(client.chineseName?.isEmpty == false ? .subheadline.weight(.semibold) : .title2.bold())
+                    .foregroundStyle(client.chineseName?.isEmpty == false ? palette.mutedForeground : palette.foreground)
             }
-            if let pay = PaymentMethods.label(for: client.preferredPaymentMethod) {
-                Text("Pays via \(pay)")
-                    .font(.caption)
-                    .foregroundStyle(palette.primary)
-            }
+
             Text("Client since \(client.createdAt.formatted(date: .abbreviated, time: .omitted))")
                 .font(.caption)
                 .foregroundStyle(palette.mutedForeground)
+        }
+    }
+
+    private var contactSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHeader(title: "Contact")
+            VStack(alignment: .leading, spacing: 10) {
+                if let email = client.email, !email.isEmpty {
+                    contactRow(icon: "envelope", label: "Email", value: email)
+                }
+                if let mobile = client.mobile, !mobile.isEmpty {
+                    contactRow(icon: "iphone", label: "Mobile", value: mobile)
+                }
+                if let home = client.homePhone, !home.isEmpty {
+                    contactRow(icon: "house", label: "Home Phone", value: home)
+                }
+                if let work = client.workPhone, !work.isEmpty {
+                    contactRow(icon: "building.2", label: "Work Phone", value: work)
+                }
+                if client.email == nil && client.primaryContactPhone == nil {
+                    Text("No contact details — tap Edit to add")
+                        .font(.subheadline)
+                        .foregroundStyle(palette.mutedForeground)
+                }
+            }
+            .appCard()
+        }
+    }
+
+    @ViewBuilder
+    private var addressSection: some View {
+        if client.formattedHomeAddress != nil || client.preferredLocationSameAsHome
+            || client.formattedPreferredLocation != nil {
+            VStack(alignment: .leading, spacing: 12) {
+                if let home = client.formattedHomeAddress {
+                    VStack(alignment: .leading, spacing: 8) {
+                        SectionHeader(title: "Address")
+                        Text(home)
+                            .font(.subheadline)
+                            .appCard()
+                    }
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    SectionHeader(title: "Preferred location")
+                    if client.preferredLocationSameAsHome {
+                        Text(client.formattedHomeAddress == nil
+                            ? "Same as home address (add home address above)"
+                            : "Same as above")
+                            .font(.subheadline)
+                            .foregroundStyle(palette.mutedForeground)
+                            .appCard()
+                    } else if let preferred = client.formattedPreferredLocation {
+                        Text(preferred)
+                            .font(.subheadline)
+                            .appCard()
+                    } else {
+                        Text("Not set — tap Edit to add")
+                            .font(.subheadline)
+                            .foregroundStyle(palette.mutedForeground)
+                            .appCard()
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var emergencySection: some View {
+        if client.emergencyContactName != nil || client.emergencyPhone != nil {
+            VStack(alignment: .leading, spacing: 8) {
+                SectionHeader(title: "Emergency contact")
+                VStack(alignment: .leading, spacing: 8) {
+                    if let name = client.emergencyContactName {
+                        Text(name)
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    if let phone = client.emergencyPhone, !phone.isEmpty {
+                        Label(phone, systemImage: "phone")
+                            .font(.subheadline)
+                            .foregroundStyle(palette.mutedForeground)
+                    }
+                }
+                .appCard()
+            }
+        }
+    }
+
+    private func contactRow(icon: String, label: String, value: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: icon)
+                .foregroundStyle(palette.primary)
+                .frame(width: 20)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label)
+                    .font(.caption2)
+                    .foregroundStyle(palette.mutedForeground)
+                Text(value)
+                    .font(.subheadline)
+            }
+            Spacer()
         }
     }
 
@@ -165,31 +264,23 @@ struct ClientDetailView: View {
     private var paymentSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: "Preferred payment")
-            Menu {
-                Button("None") { client.preferredPaymentMethod = nil; save() }
-                ForEach(PaymentMethods.options) { method in
-                    Button(method.label) {
-                        client.preferredPaymentMethod = method.id
-                        save()
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(PaymentMethods.label(for: client.preferredPaymentMethod) ?? "Not set")
+                        .font(.subheadline.weight(.semibold))
+                    if let desc = PaymentMethods.description(for: client.preferredPaymentMethod) {
+                        Text(desc)
+                            .font(.caption)
+                            .foregroundStyle(palette.mutedForeground)
+                    } else {
+                        Text("Tap Edit to set payment method")
+                            .font(.caption)
+                            .foregroundStyle(palette.mutedForeground)
                     }
                 }
-            } label: {
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(PaymentMethods.label(for: client.preferredPaymentMethod) ?? "Not set — tap to choose")
-                            .font(.subheadline.weight(.semibold))
-                        if let desc = PaymentMethods.description(for: client.preferredPaymentMethod) {
-                            Text(desc)
-                                .font(.caption)
-                                .foregroundStyle(palette.mutedForeground)
-                        }
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.down")
-                        .foregroundStyle(palette.mutedForeground)
-                }
-                .appCard()
+                Spacer()
             }
+            .appCard()
         }
     }
 
@@ -228,9 +319,5 @@ struct ClientDetailView: View {
                 }
             }
         }
-    }
-
-    private func save() {
-        try? modelContext.save()
     }
 }

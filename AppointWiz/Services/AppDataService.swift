@@ -25,6 +25,8 @@ struct DashboardStats {
     let revenueThisWeek: Double
     let revenueThisMonth: Double
     let revenueThisYear: Double
+    /// Sum of appointment prices for pending and confirmed bookings (forecasted income pipeline).
+    let pipelineRevenue: Double
 }
 
 struct ActivityItem: Identifiable {
@@ -110,6 +112,7 @@ enum AppDataService {
         let yearStart = calendar.date(from: calendar.dateComponents([.year], from: now))!
 
         let completed = appointments.filter { $0.status == .completed }
+        let pipeline = appointments.filter { $0.status == .pending || $0.status == .confirmed }
         func revenue(for range: (Date, Date)) -> Double {
             completed
                 .filter { $0.startTime >= range.0 && $0.startTime <= range.1 }
@@ -128,7 +131,8 @@ enum AppDataService {
             revenueToday: revenue(for: (todayStart, todayEnd)),
             revenueThisWeek: revenue(for: (weekStart, now)),
             revenueThisMonth: revenue(for: (monthStart, now)),
-            revenueThisYear: revenue(for: (yearStart, now))
+            revenueThisYear: revenue(for: (yearStart, now)),
+            pipelineRevenue: pipeline.reduce(0) { $0 + $1.price }
         )
     }
 
@@ -163,7 +167,7 @@ enum AppDataService {
                 id: String(describing: apt.persistentModelID),
                 type: type,
                 description: descriptions[type] ?? "Appointment updated",
-                clientName: apt.client?.name,
+                clientName: apt.client?.displayName,
                 serviceName: apt.service?.name,
                 timestamp: apt.createdAt
             )
