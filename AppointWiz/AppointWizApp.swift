@@ -2,8 +2,6 @@
 //  AppointWizApp.swift
 //  AppointWiz
 //
-//  Created by TJF on 4/6/2026.
-//
 
 import SwiftUI
 import SwiftData
@@ -12,12 +10,16 @@ import SwiftData
 struct AppointWizApp: App {
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([
-            Item.self,
+            BusinessProfile.self,
+            Client.self,
+            Service.self,
+            Appointment.self,
+            Expense.self,
         ])
-        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
+        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
 
         do {
-            return try ModelContainer(for: schema, configurations: [modelConfiguration])
+            return try ModelContainer(for: schema, configurations: [configuration])
         } catch {
             fatalError("Could not create ModelContainer: \(error)")
         }
@@ -25,7 +27,7 @@ struct AppointWizApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RootView()
         }
         .modelContainer(sharedModelContainer)
     }
